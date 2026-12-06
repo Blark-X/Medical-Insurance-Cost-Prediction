@@ -58,3 +58,29 @@ The project utilizes a robust Scikit-Learn `Pipeline` combined with a `ColumnTra
 2. Ensure `kagglehub` is installed to fetch the dataset automatically:
    ```bash
    pip install kagglehub
+
+   ## Week 4: Model Optimization and Feature Importance
+
+In Week 4, the Medical Insurance Cost Prediction project was further improved by applying hyperparameter tuning and feature engineering techniques. GridSearchCV with 5-fold cross-validation was used to evaluate 24 different Random Forest configurations and identify the best hyperparameters. The optimized Random Forest model achieved an MAE of **2479.29**, RMSE of **4432.44**, and R² score of **0.8931**, improving upon the original Random Forest model. Additionally, a new `bmi_category` feature was created to classify individuals into Underweight, Normal, Overweight, and Obese categories. Feature importance analysis revealed that smoking status, BMI, and age were the most influential predictors of insurance charges. Although feature engineering did not improve the tuned model's performance further, the optimized Random Forest was selected as the final model.
+
+### Week 4 Techniques
+- Hyperparameter Tuning using GridSearchCV.
+- 5-Fold Cross-Validation.
+- Feature Engineering using BMI Categories.
+- Feature Importance Analysis.
+- Model Evaluation using MAE, RMSE, and R².
+
+### Final Model Performance
+
+| Metric | Original Random Forest | Tuned Random Forest |
+|---|---:|---:|
+| MAE | 2586.37 | **2479.29** |
+| RMSE | 4678.88 | **4432.44** |
+| R² Score | 0.8809 | **0.8931** |
+
+### Key Learning Outcomes
+- Understood how hyperparameter tuning improves model performance.
+- Learned to use cross-validation for model selection.
+- Applied feature engineering to create meaningful input variables.
+- Analyzed feature importance to understand model predictions.
+- Compared baseline, tuned, and feature-engineered models.
