@@ -1,0 +1,1192 @@
+{
+  "nbformat": 4,
+  "nbformat_minor": 0,
+  "metadata": {
+    "colab": {
+      "provenance": [],
+      "authorship_tag": "ABX9TyOmAkQgmtp1g6+vGll2MGse",
+      "include_colab_link": true
+    },
+    "kernelspec": {
+      "name": "python3",
+      "display_name": "Python 3"
+    },
+    "language_info": {
+      "name": "python"
+    }
+  },
+  "cells": [
+    {
+      "cell_type": "markdown",
+      "metadata": {
+        "id": "view-in-github",
+        "colab_type": "text"
+      },
+      "source": [
+        "<a href=\"https://colab.research.google.com/github/Blark-X/Medical-Insurance-Cost-Prediction/blob/main/MEDICAL%20MODELS%20COMPARE\" target=\"_parent\"><img src=\"https://colab.research.google.com/assets/colab-badge.svg\" alt=\"Open In Colab\"/></a>"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "execution_count": 1,
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "N6c5zkehi3Ay",
+        "outputId": "7f8dd48f-8ed6-4b12-a7a1-e2802318bd15"
+      },
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Requirement already satisfied: kagglehub in /usr/local/lib/python3.13/dist-packages (1.0.3)\n",
+            "Requirement already satisfied: certifi>=2026.10.19 in /usr/local/lib/python3.13/dist-packages (from kagglehub) (2026.11.20)\n",
+            "Requirement already satisfied: kagglesdk<1.0,>=0.1.38 in /usr/local/lib/python3.13/dist-packages (from kagglehub) (0.1.38)\n",
+            "Requirement already satisfied: packaging in /usr/local/lib/python3.13/dist-packages (from kagglehub) (26.4)\n",
+            "Requirement already satisfied: pyyaml in /usr/local/lib/python3.13/dist-packages (from kagglehub) (6.0.4)\n",
+            "Requirement already satisfied: requests in /usr/local/lib/python3.13/dist-packages (from kagglehub) (2.34.2)\n",
+            "Requirement already satisfied: tqdm in /usr/local/lib/python3.13/dist-packages (from kagglehub) (4.67.3)\n",
+            "Requirement already satisfied: protobuf in /usr/local/lib/python3.13/dist-packages (from kagglesdk<1.0,>=0.1.38->kagglehub) (6.33.6)\n",
+            "Requirement already satisfied: charset_normalizer<4,>=2 in /usr/local/lib/python3.13/dist-packages (from requests->kagglehub) (3.4.9)\n",
+            "Requirement already satisfied: idna<4,>=2.5 in /usr/local/lib/python3.13/dist-packages (from requests->kagglehub) (3.20)\n",
+            "Requirement already satisfied: urllib3<3,>=1.26 in /usr/local/lib/python3.13/dist-packages (from requests->kagglehub) (2.8.0)\n"
+          ]
+        }
+      ],
+      "source": [
+        "!pip install kagglehub\n",
+        "\n",
+        "import os\n",
+        "import kagglehub\n",
+        "import pandas as pd\n",
+        "import numpy as np\n",
+        "import matplotlib.pyplot as plt\n",
+        "import seaborn as sns\n",
+        "\n",
+        "from sklearn.model_selection import train_test_split\n",
+        "from sklearn.compose import ColumnTransformer\n",
+        "from sklearn.preprocessing import StandardScaler, OneHotEncoder\n",
+        "from sklearn.impute import SimpleImputer\n",
+        "from sklearn.pipeline import Pipeline\n",
+        "\n",
+        "from sklearn.linear_model import LinearRegression\n",
+        "from sklearn.ensemble import RandomForestRegressor\n",
+        "\n",
+        "from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "import kagglehub\n",
+        "\n",
+        "# Download latest version\n",
+        "path = kagglehub.dataset_download(\"mirichoi0218/insurance\")\n",
+        "\n",
+        "print(\"Path to dataset files:\", path)"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "aVbExuWDl96A",
+        "outputId": "e29aea90-cd60-4878-cfc2-2382b0b81fa9"
+      },
+      "execution_count": 2,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Using Colab cache for faster access to the 'insurance' dataset.\n",
+            "Path to dataset files: /kaggle/input/insurance\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "# Locate the CSV file\n",
+        "file_path = os.path.join(path, 'insurance.csv')\n",
+        "\n",
+        "# Load dataset\n",
+        "df = pd.read_csv(file_path)\n",
+        "\n",
+        "# Display first five records\n",
+        "df.head()"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/",
+          "height": 206
+        },
+        "id": "YwiTM3dnmGog",
+        "outputId": "530d4039-850d-4665-d9c8-2658b4610dab"
+      },
+      "execution_count": 3,
+      "outputs": [
+        {
+          "output_type": "execute_result",
+          "data": {
+            "text/plain": [
+              "   age     sex     bmi  children smoker     region      charges\n",
+              "0   19  female  27.900         0    yes  southwest  16884.92400\n",
+              "1   18    male  33.770         1     no  southeast   1725.55230\n",
+              "2   28    male  33.000         3     no  southeast   4449.46200\n",
+              "3   33    male  22.705         0     no  northwest  21984.47061\n",
+              "4   32    male  28.880         0     no  northwest   3866.85520"
+            ],
+            "text/html": [
+              "\n",
+              "  <div id=\"df-4573434a-2c6d-4aa1-aef4-9c4aa113e88c\" class=\"colab-df-container\">\n",
+              "    <div>\n",
+              "<style scoped>\n",
+              "    .dataframe tbody tr th:only-of-type {\n",
+              "        vertical-align: middle;\n",
+              "    }\n",
+              "\n",
+              "    .dataframe tbody tr th {\n",
+              "        vertical-align: top;\n",
+              "    }\n",
+              "\n",
+              "    .dataframe thead th {\n",
+              "        text-align: right;\n",
+              "    }\n",
+              "</style>\n",
+              "<table border=\"1\" class=\"dataframe\">\n",
+              "  <thead>\n",
+              "    <tr style=\"text-align: right;\">\n",
+              "      <th></th>\n",
+              "      <th>age</th>\n",
+              "      <th>sex</th>\n",
+              "      <th>bmi</th>\n",
+              "      <th>children</th>\n",
+              "      <th>smoker</th>\n",
+              "      <th>region</th>\n",
+              "      <th>charges</th>\n",
+              "    </tr>\n",
+              "  </thead>\n",
+              "  <tbody>\n",
+              "    <tr>\n",
+              "      <th>0</th>\n",
+              "      <td>19</td>\n",
+              "      <td>female</td>\n",
+              "      <td>27.900</td>\n",
+              "      <td>0</td>\n",
+              "      <td>yes</td>\n",
+              "      <td>southwest</td>\n",
+              "      <td>16884.92400</td>\n",
+              "    </tr>\n",
+              "    <tr>\n",
+              "      <th>1</th>\n",
+              "      <td>18</td>\n",
+              "      <td>male</td>\n",
+              "      <td>33.770</td>\n",
+              "      <td>1</td>\n",
+              "      <td>no</td>\n",
+              "      <td>southeast</td>\n",
+              "      <td>1725.55230</td>\n",
+              "    </tr>\n",
+              "    <tr>\n",
+              "      <th>2</th>\n",
+              "      <td>28</td>\n",
+              "      <td>male</td>\n",
+              "      <td>33.000</td>\n",
+              "      <td>3</td>\n",
+              "      <td>no</td>\n",
+              "      <td>southeast</td>\n",
+              "      <td>4449.46200</td>\n",
+              "    </tr>\n",
+              "    <tr>\n",
+              "      <th>3</th>\n",
+              "      <td>33</td>\n",
+              "      <td>male</td>\n",
+              "      <td>22.705</td>\n",
+              "      <td>0</td>\n",
+              "      <td>no</td>\n",
+              "      <td>northwest</td>\n",
+              "      <td>21984.47061</td>\n",
+              "    </tr>\n",
+              "    <tr>\n",
+              "      <th>4</th>\n",
+              "      <td>32</td>\n",
+              "      <td>male</td>\n",
+              "      <td>28.880</td>\n",
+              "      <td>0</td>\n",
+              "      <td>no</td>\n",
+              "      <td>northwest</td>\n",
+              "      <td>3866.85520</td>\n",
+              "    </tr>\n",
+              "  </tbody>\n",
+              "</table>\n",
+              "</div>\n",
+              "    <div class=\"colab-df-buttons\">\n",
+              "\n",
+              "  <div class=\"colab-df-container\">\n",
+              "    <button class=\"colab-df-convert\" onclick=\"convertToInteractive('df-4573434a-2c6d-4aa1-aef4-9c4aa113e88c')\"\n",
+              "            title=\"Convert this dataframe to an interactive table.\"\n",
+              "            style=\"display:none;\">\n",
+              "\n",
+              "  <svg xmlns=\"http://www.w3.org/2000/svg\" height=\"24px\" viewBox=\"0 -960 960 960\">\n",
+              "    <path d=\"M120-120v-720h720v720H120Zm60-500h600v-160H180v160Zm220 220h160v-160H400v160Zm0 220h160v-160H400v160ZM180-400h160v-160H180v160Zm440 0h160v-160H620v160ZM180-180h160v-160H180v160Zm440 0h160v-160H620v160Z\"/>\n",
+              "  </svg>\n",
+              "    </button>\n",
+              "\n",
+              "  <style>\n",
+              "    .colab-df-container {\n",
+              "      display:flex;\n",
+              "      gap: 12px;\n",
+              "    }\n",
+              "\n",
+              "    .colab-df-convert {\n",
+              "      background-color: #E8F0FE;\n",
+              "      border: none;\n",
+              "      border-radius: 50%;\n",
+              "      cursor: pointer;\n",
+              "      display: none;\n",
+              "      fill: #1967D2;\n",
+              "      height: 32px;\n",
+              "      padding: 0 0 0 0;\n",
+              "      width: 32px;\n",
+              "    }\n",
+              "\n",
+              "    .colab-df-convert:hover {\n",
+              "      background-color: #E2EBFA;\n",
+              "      box-shadow: 0px 1px 2px rgba(60, 64, 67, 0.3), 0px 1px 3px 1px rgba(60, 64, 67, 0.15);\n",
+              "      fill: #174EA6;\n",
+              "    }\n",
+              "\n",
+              "    .colab-df-buttons div {\n",
+              "      margin-bottom: 4px;\n",
+              "    }\n",
+              "\n",
+              "    [theme=dark] .colab-df-convert {\n",
+              "      background-color: #3B4455;\n",
+              "      fill: #D2E3FC;\n",
+              "    }\n",
+              "\n",
+              "    [theme=dark] .colab-df-convert:hover {\n",
+              "      background-color: #434B5C;\n",
+              "      box-shadow: 0px 1px 3px 1px rgba(0, 0, 0, 0.15);\n",
+              "      filter: drop-shadow(0px 1px 2px rgba(0, 0, 0, 0.3));\n",
+              "      fill: #FFFFFF;\n",
+              "    }\n",
+              "  </style>\n",
+              "\n",
+              "    <script>\n",
+              "      const buttonEl =\n",
+              "        document.querySelector('#df-4573434a-2c6d-4aa1-aef4-9c4aa113e88c button.colab-df-convert');\n",
+              "      buttonEl.style.display =\n",
+              "        google.colab.kernel.accessAllowed ? 'block' : 'none';\n",
+              "\n",
+              "      async function convertToInteractive(key) {\n",
+              "        const element = document.querySelector('#df-4573434a-2c6d-4aa1-aef4-9c4aa113e88c');\n",
+              "        const dataTable =\n",
+              "          await google.colab.kernel.invokeFunction('convertToInteractive',\n",
+              "                                                    [key], {});\n",
+              "        if (!dataTable) return;\n",
+              "\n",
+              "        const docLinkHtml = 'Like what you see? Visit the ' +\n",
+              "          '<a target=\"_blank\" href=https://colab.research.google.com/notebooks/data_table.ipynb>data table notebook</a>'\n",
+              "          + ' to learn more about interactive tables.';\n",
+              "        element.innerHTML = '';\n",
+              "        dataTable['output_type'] = 'display_data';\n",
+              "        await google.colab.output.renderOutput(dataTable, element);\n",
+              "        const docLink = document.createElement('div');\n",
+              "        docLink.innerHTML = docLinkHtml;\n",
+              "        element.appendChild(docLink);\n",
+              "      }\n",
+              "    </script>\n",
+              "  </div>\n",
+              "\n",
+              "\n",
+              "    </div>\n",
+              "  </div>\n"
+            ],
+            "application/vnd.google.colaboratory.intrinsic+json": {
+              "type": "dataframe",
+              "variable_name": "df",
+              "summary": "{\n  \"name\": \"df\",\n  \"rows\": 1338,\n  \"fields\": [\n    {\n      \"column\": \"age\",\n      \"properties\": {\n        \"dtype\": \"number\",\n        \"std\": 14,\n        \"min\": 18,\n        \"max\": 64,\n        \"num_unique_values\": 47,\n        \"samples\": [\n          21,\n          45,\n          36\n        ],\n        \"semantic_type\": \"\",\n        \"description\": \"\"\n      }\n    },\n    {\n      \"column\": \"sex\",\n      \"properties\": {\n        \"dtype\": \"category\",\n        \"num_unique_values\": 2,\n        \"samples\": [\n          \"male\",\n          \"female\"\n        ],\n        \"semantic_type\": \"\",\n        \"description\": \"\"\n      }\n    },\n    {\n      \"column\": \"bmi\",\n      \"properties\": {\n        \"dtype\": \"number\",\n        \"std\": 6.098186911679017,\n        \"min\": 15.96,\n        \"max\": 53.13,\n        \"num_unique_values\": 548,\n        \"samples\": [\n          23.18,\n          26.885\n        ],\n        \"semantic_type\": \"\",\n        \"description\": \"\"\n      }\n    },\n    {\n      \"column\": \"children\",\n      \"properties\": {\n        \"dtype\": \"number\",\n        \"std\": 1,\n        \"min\": 0,\n        \"max\": 5,\n        \"num_unique_values\": 6,\n        \"samples\": [\n          0,\n          1\n        ],\n        \"semantic_type\": \"\",\n        \"description\": \"\"\n      }\n    },\n    {\n      \"column\": \"smoker\",\n      \"properties\": {\n        \"dtype\": \"category\",\n        \"num_unique_values\": 2,\n        \"samples\": [\n          \"no\",\n          \"yes\"\n        ],\n        \"semantic_type\": \"\",\n        \"description\": \"\"\n      }\n    },\n    {\n      \"column\": \"region\",\n      \"properties\": {\n        \"dtype\": \"category\",\n        \"num_unique_values\": 4,\n        \"samples\": [\n          \"southeast\",\n          \"northeast\"\n        ],\n        \"semantic_type\": \"\",\n        \"description\": \"\"\n      }\n    },\n    {\n      \"column\": \"charges\",\n      \"properties\": {\n        \"dtype\": \"number\",\n        \"std\": 12110.011236693994,\n        \"min\": 1121.8739,\n        \"max\": 63770.42801,\n        \"num_unique_values\": 1337,\n        \"samples\": [\n          8688.85885,\n          5708.867\n        ],\n        \"semantic_type\": \"\",\n        \"description\": \"\"\n      }\n    }\n  ]\n}"
+            }
+          },
+          "metadata": {},
+          "execution_count": 3
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "# Dataset dimensions\n",
+        "print(\"Dataset Shape:\", df.shape)\n",
+        "\n",
+        "# Column information\n",
+        "df.info()\n",
+        "\n",
+        "# Statistical summary\n",
+        "df.describe()\n",
+        "\n",
+        "print(\"Missing Values:\")\n",
+        "print(df.isnull().sum())\n",
+        "\n",
+        "print(\"\\nDuplicate Records:\")\n",
+        "print(df.duplicated().sum())"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "6WBECiSrmfMU",
+        "outputId": "d7438fee-d411-4055-b2d4-c04484d572cc"
+      },
+      "execution_count": 5,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Dataset Shape: (1338, 7)\n",
+            "<class 'pandas.core.frame.DataFrame'>\n",
+            "RangeIndex: 1338 entries, 0 to 1337\n",
+            "Data columns (total 7 columns):\n",
+            " #   Column    Non-Null Count  Dtype  \n",
+            "---  ------    --------------  -----  \n",
+            " 0   age       1338 non-null   int64  \n",
+            " 1   sex       1338 non-null   object \n",
+            " 2   bmi       1338 non-null   float64\n",
+            " 3   children  1338 non-null   int64  \n",
+            " 4   smoker    1338 non-null   object \n",
+            " 5   region    1338 non-null   object \n",
+            " 6   charges   1338 non-null   float64\n",
+            "dtypes: float64(2), int64(2), object(3)\n",
+            "memory usage: 73.3+ KB\n",
+            "Missing Values:\n",
+            "age         0\n",
+            "sex         0\n",
+            "bmi         0\n",
+            "children    0\n",
+            "smoker      0\n",
+            "region      0\n",
+            "charges     0\n",
+            "dtype: int64\n",
+            "\n",
+            "Duplicate Records:\n",
+            "1\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "# Input features\n",
+        "X = df.drop('charges', axis=1)\n",
+        "\n",
+        "# Target variable\n",
+        "y = df['charges']\n",
+        "\n",
+        "print(\"Input Features:\")\n",
+        "display(X.head())\n",
+        "\n",
+        "print(\"\\nTarget Variable:\")\n",
+        "display(y.head())"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/",
+          "height": 481
+        },
+        "id": "URQMRvGqnT6v",
+        "outputId": "97f3597e-f3da-48dd-e2a2-7b2d5b5f0d83"
+      },
+      "execution_count": 6,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Input Features:\n"
+          ]
+        },
+        {
+          "output_type": "display_data",
+          "data": {
+            "text/plain": [
+              "   age     sex     bmi  children smoker     region\n",
+              "0   19  female  27.900         0    yes  southwest\n",
+              "1   18    male  33.770         1     no  southeast\n",
+              "2   28    male  33.000         3     no  southeast\n",
+              "3   33    male  22.705         0     no  northwest\n",
+              "4   32    male  28.880         0     no  northwest"
+            ],
+            "text/html": [
+              "\n",
+              "  <div id=\"df-3819f3ac-d23e-406d-ba22-efecdbead293\" class=\"colab-df-container\">\n",
+              "    <div>\n",
+              "<style scoped>\n",
+              "    .dataframe tbody tr th:only-of-type {\n",
+              "        vertical-align: middle;\n",
+              "    }\n",
+              "\n",
+              "    .dataframe tbody tr th {\n",
+              "        vertical-align: top;\n",
+              "    }\n",
+              "\n",
+              "    .dataframe thead th {\n",
+              "        text-align: right;\n",
+              "    }\n",
+              "</style>\n",
+              "<table border=\"1\" class=\"dataframe\">\n",
+              "  <thead>\n",
+              "    <tr style=\"text-align: right;\">\n",
+              "      <th></th>\n",
+              "      <th>age</th>\n",
+              "      <th>sex</th>\n",
+              "      <th>bmi</th>\n",
+              "      <th>children</th>\n",
+              "      <th>smoker</th>\n",
+              "      <th>region</th>\n",
+              "    </tr>\n",
+              "  </thead>\n",
+              "  <tbody>\n",
+              "    <tr>\n",
+              "      <th>0</th>\n",
+              "      <td>19</td>\n",
+              "      <td>female</td>\n",
+              "      <td>27.900</td>\n",
+              "      <td>0</td>\n",
+              "      <td>yes</td>\n",
+              "      <td>southwest</td>\n",
+              "    </tr>\n",
+              "    <tr>\n",
+              "      <th>1</th>\n",
+              "      <td>18</td>\n",
+              "      <td>male</td>\n",
+              "      <td>33.770</td>\n",
+              "      <td>1</td>\n",
+              "      <td>no</td>\n",
+              "      <td>southeast</td>\n",
+              "    </tr>\n",
+              "    <tr>\n",
+              "      <th>2</th>\n",
+              "      <td>28</td>\n",
+              "      <td>male</td>\n",
+              "      <td>33.000</td>\n",
+              "      <td>3</td>\n",
+              "      <td>no</td>\n",
+              "      <td>southeast</td>\n",
+              "    </tr>\n",
+              "    <tr>\n",
+              "      <th>3</th>\n",
+              "      <td>33</td>\n",
+              "      <td>male</td>\n",
+              "      <td>22.705</td>\n",
+              "      <td>0</td>\n",
+              "      <td>no</td>\n",
+              "      <td>northwest</td>\n",
+              "    </tr>\n",
+              "    <tr>\n",
+              "      <th>4</th>\n",
+              "      <td>32</td>\n",
+              "      <td>male</td>\n",
+              "      <td>28.880</td>\n",
+              "      <td>0</td>\n",
+              "      <td>no</td>\n",
+              "      <td>northwest</td>\n",
+              "    </tr>\n",
+              "  </tbody>\n",
+              "</table>\n",
+              "</div>\n",
+              "    <div class=\"colab-df-buttons\">\n",
+              "\n",
+              "  <div class=\"colab-df-container\">\n",
+              "    <button class=\"colab-df-convert\" onclick=\"convertToInteractive('df-3819f3ac-d23e-406d-ba22-efecdbead293')\"\n",
+              "            title=\"Convert this dataframe to an interactive table.\"\n",
+              "            style=\"display:none;\">\n",
+              "\n",
+              "  <svg xmlns=\"http://www.w3.org/2000/svg\" height=\"24px\" viewBox=\"0 -960 960 960\">\n",
+              "    <path d=\"M120-120v-720h720v720H120Zm60-500h600v-160H180v160Zm220 220h160v-160H400v160Zm0 220h160v-160H400v160ZM180-400h160v-160H180v160Zm440 0h160v-160H620v160ZM180-180h160v-160H180v160Zm440 0h160v-160H620v160Z\"/>\n",
+              "  </svg>\n",
+              "    </button>\n",
+              "\n",
+              "  <style>\n",
+              "    .colab-df-container {\n",
+              "      display:flex;\n",
+              "      gap: 12px;\n",
+              "    }\n",
+              "\n",
+              "    .colab-df-convert {\n",
+              "      background-color: #E8F0FE;\n",
+              "      border: none;\n",
+              "      border-radius: 50%;\n",
+              "      cursor: pointer;\n",
+              "      display: none;\n",
+              "      fill: #1967D2;\n",
+              "      height: 32px;\n",
+              "      padding: 0 0 0 0;\n",
+              "      width: 32px;\n",
+              "    }\n",
+              "\n",
+              "    .colab-df-convert:hover {\n",
+              "      background-color: #E2EBFA;\n",
+              "      box-shadow: 0px 1px 2px rgba(60, 64, 67, 0.3), 0px 1px 3px 1px rgba(60, 64, 67, 0.15);\n",
+              "      fill: #174EA6;\n",
+              "    }\n",
+              "\n",
+              "    .colab-df-buttons div {\n",
+              "      margin-bottom: 4px;\n",
+              "    }\n",
+              "\n",
+              "    [theme=dark] .colab-df-convert {\n",
+              "      background-color: #3B4455;\n",
+              "      fill: #D2E3FC;\n",
+              "    }\n",
+              "\n",
+              "    [theme=dark] .colab-df-convert:hover {\n",
+              "      background-color: #434B5C;\n",
+              "      box-shadow: 0px 1px 3px 1px rgba(0, 0, 0, 0.15);\n",
+              "      filter: drop-shadow(0px 1px 2px rgba(0, 0, 0, 0.3));\n",
+              "      fill: #FFFFFF;\n",
+              "    }\n",
+              "  </style>\n",
+              "\n",
+              "    <script>\n",
+              "      const buttonEl =\n",
+              "        document.querySelector('#df-3819f3ac-d23e-406d-ba22-efecdbead293 button.colab-df-convert');\n",
+              "      buttonEl.style.display =\n",
+              "        google.colab.kernel.accessAllowed ? 'block' : 'none';\n",
+              "\n",
+              "      async function convertToInteractive(key) {\n",
+              "        const element = document.querySelector('#df-3819f3ac-d23e-406d-ba22-efecdbead293');\n",
+              "        const dataTable =\n",
+              "          await google.colab.kernel.invokeFunction('convertToInteractive',\n",
+              "                                                    [key], {});\n",
+              "        if (!dataTable) return;\n",
+              "\n",
+              "        const docLinkHtml = 'Like what you see? Visit the ' +\n",
+              "          '<a target=\"_blank\" href=https://colab.research.google.com/notebooks/data_table.ipynb>data table notebook</a>'\n",
+              "          + ' to learn more about interactive tables.';\n",
+              "        element.innerHTML = '';\n",
+              "        dataTable['output_type'] = 'display_data';\n",
+              "        await google.colab.output.renderOutput(dataTable, element);\n",
+              "        const docLink = document.createElement('div');\n",
+              "        docLink.innerHTML = docLinkHtml;\n",
+              "        element.appendChild(docLink);\n",
+              "      }\n",
+              "    </script>\n",
+              "  </div>\n",
+              "\n",
+              "\n",
+              "    </div>\n",
+              "  </div>\n"
+            ],
+            "application/vnd.google.colaboratory.intrinsic+json": {
+              "type": "dataframe",
+              "summary": "{\n  \"name\": \"display(y\",\n  \"rows\": 5,\n  \"fields\": [\n    {\n      \"column\": \"age\",\n      \"properties\": {\n        \"dtype\": \"number\",\n        \"std\": 7,\n        \"min\": 18,\n        \"max\": 33,\n        \"num_unique_values\": 5,\n        \"samples\": [\n          18,\n          32,\n          28\n        ],\n        \"semantic_type\": \"\",\n        \"description\": \"\"\n      }\n    },\n    {\n      \"column\": \"sex\",\n      \"properties\": {\n        \"dtype\": \"category\",\n        \"num_unique_values\": 2,\n        \"samples\": [\n          \"male\",\n          \"female\"\n        ],\n        \"semantic_type\": \"\",\n        \"description\": \"\"\n      }\n    },\n    {\n      \"column\": \"bmi\",\n      \"properties\": {\n        \"dtype\": \"number\",\n        \"std\": 4.4522275323707365,\n        \"min\": 22.705,\n        \"max\": 33.77,\n        \"num_unique_values\": 5,\n        \"samples\": [\n          33.77,\n          28.88\n        ],\n        \"semantic_type\": \"\",\n        \"description\": \"\"\n      }\n    },\n    {\n      \"column\": \"children\",\n      \"properties\": {\n        \"dtype\": \"number\",\n        \"std\": 1,\n        \"min\": 0,\n        \"max\": 3,\n        \"num_unique_values\": 3,\n        \"samples\": [\n          0,\n          1\n        ],\n        \"semantic_type\": \"\",\n        \"description\": \"\"\n      }\n    },\n    {\n      \"column\": \"smoker\",\n      \"properties\": {\n        \"dtype\": \"category\",\n        \"num_unique_values\": 2,\n        \"samples\": [\n          \"no\",\n          \"yes\"\n        ],\n        \"semantic_type\": \"\",\n        \"description\": \"\"\n      }\n    },\n    {\n      \"column\": \"region\",\n      \"properties\": {\n        \"dtype\": \"string\",\n        \"num_unique_values\": 3,\n        \"samples\": [\n          \"southwest\",\n          \"southeast\"\n        ],\n        \"semantic_type\": \"\",\n        \"description\": \"\"\n      }\n    }\n  ]\n}"
+            }
+          },
+          "metadata": {}
+        },
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "\n",
+            "Target Variable:\n"
+          ]
+        },
+        {
+          "output_type": "display_data",
+          "data": {
+            "text/plain": [
+              "0    16884.92400\n",
+              "1     1725.55230\n",
+              "2     4449.46200\n",
+              "3    21984.47061\n",
+              "4     3866.85520\n",
+              "Name: charges, dtype: float64"
+            ],
+            "text/html": [
+              "<div>\n",
+              "<style scoped>\n",
+              "    .dataframe tbody tr th:only-of-type {\n",
+              "        vertical-align: middle;\n",
+              "    }\n",
+              "\n",
+              "    .dataframe tbody tr th {\n",
+              "        vertical-align: top;\n",
+              "    }\n",
+              "\n",
+              "    .dataframe thead th {\n",
+              "        text-align: right;\n",
+              "    }\n",
+              "</style>\n",
+              "<table border=\"1\" class=\"dataframe\">\n",
+              "  <thead>\n",
+              "    <tr style=\"text-align: right;\">\n",
+              "      <th></th>\n",
+              "      <th>charges</th>\n",
+              "    </tr>\n",
+              "  </thead>\n",
+              "  <tbody>\n",
+              "    <tr>\n",
+              "      <th>0</th>\n",
+              "      <td>16884.92400</td>\n",
+              "    </tr>\n",
+              "    <tr>\n",
+              "      <th>1</th>\n",
+              "      <td>1725.55230</td>\n",
+              "    </tr>\n",
+              "    <tr>\n",
+              "      <th>2</th>\n",
+              "      <td>4449.46200</td>\n",
+              "    </tr>\n",
+              "    <tr>\n",
+              "      <th>3</th>\n",
+              "      <td>21984.47061</td>\n",
+              "    </tr>\n",
+              "    <tr>\n",
+              "      <th>4</th>\n",
+              "      <td>3866.85520</td>\n",
+              "    </tr>\n",
+              "  </tbody>\n",
+              "</table>\n",
+              "</div><br><label><b>dtype:</b> float64</label>"
+            ]
+          },
+          "metadata": {}
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "# Numerical and categorical columns\n",
+        "numerical_features = ['age', 'bmi', 'children']\n",
+        "\n",
+        "categorical_features = ['sex', 'smoker', 'region']\n",
+        "\n",
+        "# Numerical preprocessing\n",
+        "numerical_transformer = Pipeline(steps=[\n",
+        "    ('imputer', SimpleImputer(strategy='median')),\n",
+        "    ('scaler', StandardScaler())\n",
+        "])\n",
+        "\n",
+        "# Categorical preprocessing\n",
+        "categorical_transformer = Pipeline(steps=[\n",
+        "    ('imputer', SimpleImputer(strategy='most_frequent')),\n",
+        "    ('encoder', OneHotEncoder(handle_unknown='ignore'))\n",
+        "])\n",
+        "\n",
+        "# Combine preprocessing\n",
+        "preprocessor = ColumnTransformer(transformers=[\n",
+        "    ('num', numerical_transformer, numerical_features),\n",
+        "    ('cat', categorical_transformer, categorical_features)\n",
+        "])"
+      ],
+      "metadata": {
+        "id": "0hqXwrFyoOZ-"
+      },
+      "execution_count": 7,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "X_train, X_test, y_train, y_test = train_test_split(\n",
+        "    X,\n",
+        "    y,\n",
+        "    test_size=0.2,\n",
+        "    random_state=42\n",
+        ")\n",
+        "\n",
+        "print(\"Training Records:\", X_train.shape[0])\n",
+        "print(\"Testing Records:\", X_test.shape[0])"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "eyhGj9bqoe5I",
+        "outputId": "f6127c18-283d-4835-fc33-33ae50fc5eb7"
+      },
+      "execution_count": 8,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Training Records: 1070\n",
+            "Testing Records: 268\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "# Create Linear Regression pipeline\n",
+        "linear_model = Pipeline(steps=[\n",
+        "    ('preprocessor', preprocessor),\n",
+        "    ('model', LinearRegression())\n",
+        "])\n",
+        "\n",
+        "# Train model\n",
+        "linear_model.fit(X_train, y_train)\n",
+        "\n",
+        "print(\"Linear Regression Training Completed!\")"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "Xu21IjOho1_F",
+        "outputId": "435fe7ed-ccd7-4f26-a5ef-2d55026dc7b3"
+      },
+      "execution_count": 9,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Linear Regression Training Completed!\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "# Predict insurance charges\n",
+        "y_pred_lr = linear_model.predict(X_test)\n",
+        "\n",
+        "print(\"First 10 Predictions:\")\n",
+        "print(y_pred_lr[:10])"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "2vKVGbwpo5ZA",
+        "outputId": "d8a78df5-ca10-419e-9077-804428ae23db"
+      },
+      "execution_count": 10,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "First 10 Predictions:\n",
+            "[ 8969.55027444  7068.74744287 36858.41091155  9454.67850053\n",
+            " 26973.17345656 10864.11316424   170.28084137 16903.45028662\n",
+            "  1092.43093614 11218.34318352]\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "mae_lr = mean_absolute_error(y_test, y_pred_lr)\n",
+        "\n",
+        "rmse_lr = np.sqrt(mean_squared_error(y_test, y_pred_lr))\n",
+        "\n",
+        "r2_lr = r2_score(y_test, y_pred_lr)\n",
+        "\n",
+        "print(\"Linear Regression Results\")\n",
+        "print(\"-------------------------\")\n",
+        "print(\"MAE:\", mae_lr)\n",
+        "print(\"RMSE:\", rmse_lr)\n",
+        "print(\"R2 Score:\", r2_lr)"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "LJNWMx0FqGVF",
+        "outputId": "39cd9c31-b2f8-4e1f-c739-1bb7a1dcf173"
+      },
+      "execution_count": 11,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Linear Regression Results\n",
+            "-------------------------\n",
+            "MAE: 4181.194473753652\n",
+            "RMSE: 5796.284659276274\n",
+            "R2 Score: 0.7835929767120722\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "# Create Random Forest pipeline\n",
+        "random_forest_model = Pipeline(steps=[\n",
+        "    ('preprocessor', preprocessor),\n",
+        "    ('model', RandomForestRegressor(\n",
+        "        n_estimators=100,\n",
+        "        random_state=42\n",
+        "    ))\n",
+        "])\n",
+        "\n",
+        "# Train model\n",
+        "random_forest_model.fit(X_train, y_train)\n",
+        "\n",
+        "print(\"Random Forest Training Completed!\")"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "eZvBtnLVqZlO",
+        "outputId": "c61199b1-a31f-4298-d9de-c56c566ca4c0"
+      },
+      "execution_count": 12,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Random Forest Training Completed!\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "# Predict insurance charges\n",
+        "y_pred_rf = random_forest_model.predict(X_test)\n",
+        "\n",
+        "print(\"First 10 Predictions:\")\n",
+        "print(y_pred_rf[:10])"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "MHDZlXwIqnjY",
+        "outputId": "b371f68f-5095-4b76-823c-0be9df1fab05"
+      },
+      "execution_count": 13,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "First 10 Predictions:\n",
+            "[ 9990.0495291  5373.7392295 28138.3067755 12684.4460761 34691.7402925\n",
+            "  8515.082338   2081.6450435 14569.8628859  6042.8056343 10872.2269827]\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "mae_rf = mean_absolute_error(y_test, y_pred_rf)\n",
+        "\n",
+        "rmse_rf = np.sqrt(mean_squared_error(y_test, y_pred_rf))\n",
+        "\n",
+        "r2_rf = r2_score(y_test, y_pred_rf)\n",
+        "\n",
+        "print(\"Random Forest Results\")\n",
+        "print(\"---------------------\")\n",
+        "print(\"MAE:\", mae_rf)\n",
+        "print(\"RMSE:\", rmse_rf)\n",
+        "print(\"R2 Score:\", r2_rf)"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "gr6rV9Gpq0PE",
+        "outputId": "00d3d415-b8d3-49b8-bcdb-35b7eb324143"
+      },
+      "execution_count": 14,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Random Forest Results\n",
+            "---------------------\n",
+            "MAE: 2541.614593844528\n",
+            "RMSE: 4582.9725734250405\n",
+            "R2 Score: 0.8647097634425496\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "comparison = pd.DataFrame({\n",
+        "    'Model': ['Linear Regression', 'Random Forest'],\n",
+        "    'MAE': [mae_lr, mae_rf],\n",
+        "    'RMSE': [rmse_lr, rmse_rf],\n",
+        "    'R2 Score': [r2_lr, r2_rf]\n",
+        "})\n",
+        "\n",
+        "comparison"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/",
+          "height": 112
+        },
+        "id": "KNpylUmarD1c",
+        "outputId": "2023ea13-82d7-4588-d034-b32f2e80f604"
+      },
+      "execution_count": 15,
+      "outputs": [
+        {
+          "output_type": "execute_result",
+          "data": {
+            "text/plain": [
+              "               Model          MAE         RMSE  R2 Score\n",
+              "0  Linear Regression  4181.194474  5796.284659  0.783593\n",
+              "1      Random Forest  2541.614594  4582.972573  0.864710"
+            ],
+            "text/html": [
+              "\n",
+              "  <div id=\"df-36f8f2b7-8f92-440e-a90a-57fc026368db\" class=\"colab-df-container\">\n",
+              "    <div>\n",
+              "<style scoped>\n",
+              "    .dataframe tbody tr th:only-of-type {\n",
+              "        vertical-align: middle;\n",
+              "    }\n",
+              "\n",
+              "    .dataframe tbody tr th {\n",
+              "        vertical-align: top;\n",
+              "    }\n",
+              "\n",
+              "    .dataframe thead th {\n",
+              "        text-align: right;\n",
+              "    }\n",
+              "</style>\n",
+              "<table border=\"1\" class=\"dataframe\">\n",
+              "  <thead>\n",
+              "    <tr style=\"text-align: right;\">\n",
+              "      <th></th>\n",
+              "      <th>Model</th>\n",
+              "      <th>MAE</th>\n",
+              "      <th>RMSE</th>\n",
+              "      <th>R2 Score</th>\n",
+              "    </tr>\n",
+              "  </thead>\n",
+              "  <tbody>\n",
+              "    <tr>\n",
+              "      <th>0</th>\n",
+              "      <td>Linear Regression</td>\n",
+              "      <td>4181.194474</td>\n",
+              "      <td>5796.284659</td>\n",
+              "      <td>0.783593</td>\n",
+              "    </tr>\n",
+              "    <tr>\n",
+              "      <th>1</th>\n",
+              "      <td>Random Forest</td>\n",
+              "      <td>2541.614594</td>\n",
+              "      <td>4582.972573</td>\n",
+              "      <td>0.864710</td>\n",
+              "    </tr>\n",
+              "  </tbody>\n",
+              "</table>\n",
+              "</div>\n",
+              "    <div class=\"colab-df-buttons\">\n",
+              "\n",
+              "  <div class=\"colab-df-container\">\n",
+              "    <button class=\"colab-df-convert\" onclick=\"convertToInteractive('df-36f8f2b7-8f92-440e-a90a-57fc026368db')\"\n",
+              "            title=\"Convert this dataframe to an interactive table.\"\n",
+              "            style=\"display:none;\">\n",
+              "\n",
+              "  <svg xmlns=\"http://www.w3.org/2000/svg\" height=\"24px\" viewBox=\"0 -960 960 960\">\n",
+              "    <path d=\"M120-120v-720h720v720H120Zm60-500h600v-160H180v160Zm220 220h160v-160H400v160Zm0 220h160v-160H400v160ZM180-400h160v-160H180v160Zm440 0h160v-160H620v160ZM180-180h160v-160H180v160Zm440 0h160v-160H620v160Z\"/>\n",
+              "  </svg>\n",
+              "    </button>\n",
+              "\n",
+              "  <style>\n",
+              "    .colab-df-container {\n",
+              "      display:flex;\n",
+              "      gap: 12px;\n",
+              "    }\n",
+              "\n",
+              "    .colab-df-convert {\n",
+              "      background-color: #E8F0FE;\n",
+              "      border: none;\n",
+              "      border-radius: 50%;\n",
+              "      cursor: pointer;\n",
+              "      display: none;\n",
+              "      fill: #1967D2;\n",
+              "      height: 32px;\n",
+              "      padding: 0 0 0 0;\n",
+              "      width: 32px;\n",
+              "    }\n",
+              "\n",
+              "    .colab-df-convert:hover {\n",
+              "      background-color: #E2EBFA;\n",
+              "      box-shadow: 0px 1px 2px rgba(60, 64, 67, 0.3), 0px 1px 3px 1px rgba(60, 64, 67, 0.15);\n",
+              "      fill: #174EA6;\n",
+              "    }\n",
+              "\n",
+              "    .colab-df-buttons div {\n",
+              "      margin-bottom: 4px;\n",
+              "    }\n",
+              "\n",
+              "    [theme=dark] .colab-df-convert {\n",
+              "      background-color: #3B4455;\n",
+              "      fill: #D2E3FC;\n",
+              "    }\n",
+              "\n",
+              "    [theme=dark] .colab-df-convert:hover {\n",
+              "      background-color: #434B5C;\n",
+              "      box-shadow: 0px 1px 3px 1px rgba(0, 0, 0, 0.15);\n",
+              "      filter: drop-shadow(0px 1px 2px rgba(0, 0, 0, 0.3));\n",
+              "      fill: #FFFFFF;\n",
+              "    }\n",
+              "  </style>\n",
+              "\n",
+              "    <script>\n",
+              "      const buttonEl =\n",
+              "        document.querySelector('#df-36f8f2b7-8f92-440e-a90a-57fc026368db button.colab-df-convert');\n",
+              "      buttonEl.style.display =\n",
+              "        google.colab.kernel.accessAllowed ? 'block' : 'none';\n",
+              "\n",
+              "      async function convertToInteractive(key) {\n",
+              "        const element = document.querySelector('#df-36f8f2b7-8f92-440e-a90a-57fc026368db');\n",
+              "        const dataTable =\n",
+              "          await google.colab.kernel.invokeFunction('convertToInteractive',\n",
+              "                                                    [key], {});\n",
+              "        if (!dataTable) return;\n",
+              "\n",
+              "        const docLinkHtml = 'Like what you see? Visit the ' +\n",
+              "          '<a target=\"_blank\" href=https://colab.research.google.com/notebooks/data_table.ipynb>data table notebook</a>'\n",
+              "          + ' to learn more about interactive tables.';\n",
+              "        element.innerHTML = '';\n",
+              "        dataTable['output_type'] = 'display_data';\n",
+              "        await google.colab.output.renderOutput(dataTable, element);\n",
+              "        const docLink = document.createElement('div');\n",
+              "        docLink.innerHTML = docLinkHtml;\n",
+              "        element.appendChild(docLink);\n",
+              "      }\n",
+              "    </script>\n",
+              "  </div>\n",
+              "\n",
+              "\n",
+              "  <div id=\"id_910eb4d6-efd4-4bbf-b071-32b4a2517ae5\">\n",
+              "    <style>\n",
+              "      .colab-df-generate {\n",
+              "        background-color: #E8F0FE;\n",
+              "        border: none;\n",
+              "        border-radius: 50%;\n",
+              "        cursor: pointer;\n",
+              "        display: none;\n",
+              "        fill: #1967D2;\n",
+              "        height: 32px;\n",
+              "        padding: 0 0 0 0;\n",
+              "        width: 32px;\n",
+              "      }\n",
+              "\n",
+              "      .colab-df-generate:hover {\n",
+              "        background-color: #E2EBFA;\n",
+              "        box-shadow: 0px 1px 2px rgba(60, 64, 67, 0.3), 0px 1px 3px 1px rgba(60, 64, 67, 0.15);\n",
+              "        fill: #174EA6;\n",
+              "      }\n",
+              "\n",
+              "      [theme=dark] .colab-df-generate {\n",
+              "        background-color: #3B4455;\n",
+              "        fill: #D2E3FC;\n",
+              "      }\n",
+              "\n",
+              "      [theme=dark] .colab-df-generate:hover {\n",
+              "        background-color: #434B5C;\n",
+              "        box-shadow: 0px 1px 3px 1px rgba(0, 0, 0, 0.15);\n",
+              "        filter: drop-shadow(0px 1px 2px rgba(0, 0, 0, 0.3));\n",
+              "        fill: #FFFFFF;\n",
+              "      }\n",
+              "    </style>\n",
+              "    <button class=\"colab-df-generate\" onclick=\"generateWithVariable('comparison')\"\n",
+              "            title=\"Generate code using this dataframe.\"\n",
+              "            style=\"display:none;\">\n",
+              "\n",
+              "  <svg xmlns=\"http://www.w3.org/2000/svg\" height=\"24px\"viewBox=\"0 0 24 24\"\n",
+              "       width=\"24px\">\n",
+              "    <path d=\"M7,19H8.4L18.45,9,17,7.55,7,17.6ZM5,21V16.75L18.45,3.32a2,2,0,0,1,2.83,0l1.4,1.43a1.91,1.91,0,0,1,.58,1.4,1.91,1.91,0,0,1-.58,1.4L9.25,21ZM18.45,9,17,7.55Zm-12,3A5.31,5.31,0,0,0,4.9,8.1,5.31,5.31,0,0,0,1,6.5,5.31,5.31,0,0,0,4.9,4.9,5.31,5.31,0,0,0,6.5,1,5.31,5.31,0,0,0,8.1,4.9,5.31,5.31,0,0,0,12,6.5,5.46,5.46,0,0,0,6.5,12Z\"/>\n",
+              "  </svg>\n",
+              "    </button>\n",
+              "    <script>\n",
+              "      (() => {\n",
+              "      const buttonEl =\n",
+              "        document.querySelector('#id_910eb4d6-efd4-4bbf-b071-32b4a2517ae5 button.colab-df-generate');\n",
+              "      buttonEl.style.display =\n",
+              "        google.colab.kernel.accessAllowed ? 'block' : 'none';\n",
+              "\n",
+              "      buttonEl.onclick = () => {\n",
+              "        google.colab.notebook.generateWithVariable('comparison');\n",
+              "      }\n",
+              "      })();\n",
+              "    </script>\n",
+              "  </div>\n",
+              "\n",
+              "    </div>\n",
+              "  </div>\n"
+            ],
+            "application/vnd.google.colaboratory.intrinsic+json": {
+              "type": "dataframe",
+              "variable_name": "comparison",
+              "summary": "{\n  \"name\": \"comparison\",\n  \"rows\": 2,\n  \"fields\": [\n    {\n      \"column\": \"Model\",\n      \"properties\": {\n        \"dtype\": \"string\",\n        \"num_unique_values\": 2,\n        \"samples\": [\n          \"Random Forest\",\n          \"Linear Regression\"\n        ],\n        \"semantic_type\": \"\",\n        \"description\": \"\"\n      }\n    },\n    {\n      \"column\": \"MAE\",\n      \"properties\": {\n        \"dtype\": \"number\",\n        \"std\": 1159.3580513807672,\n        \"min\": 2541.614593844528,\n        \"max\": 4181.194473753652,\n        \"num_unique_values\": 2,\n        \"samples\": [\n          2541.614593844528,\n          4181.194473753652\n        ],\n        \"semantic_type\": \"\",\n        \"description\": \"\"\n      }\n    },\n    {\n      \"column\": \"RMSE\",\n      \"properties\": {\n        \"dtype\": \"number\",\n        \"std\": 857.941203601002,\n        \"min\": 4582.9725734250405,\n        \"max\": 5796.284659276274,\n        \"num_unique_values\": 2,\n        \"samples\": [\n          4582.9725734250405,\n          5796.284659276274\n        ],\n        \"semantic_type\": \"\",\n        \"description\": \"\"\n      }\n    },\n    {\n      \"column\": \"R2 Score\",\n      \"properties\": {\n        \"dtype\": \"number\",\n        \"std\": 0.05735822996518352,\n        \"min\": 0.7835929767120722,\n        \"max\": 0.8647097634425496,\n        \"num_unique_values\": 2,\n        \"samples\": [\n          0.8647097634425496,\n          0.7835929767120722\n        ],\n        \"semantic_type\": \"\",\n        \"description\": \"\"\n      }\n    }\n  ]\n}"
+            }
+          },
+          "metadata": {},
+          "execution_count": 15
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "plt.figure(figsize=(8,5))\n",
+        "\n",
+        "sns.barplot(\n",
+        "    data=comparison,\n",
+        "    x='Model',\n",
+        "    y='R2 Score'\n",
+        ")\n",
+        "\n",
+        "plt.title(\"Model Performance Comparison\")\n",
+        "plt.ylabel(\"R² Score\")\n",
+        "plt.xlabel(\"Machine Learning Models\")\n",
+        "\n",
+        "plt.show()"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/",
+          "height": 507
+        },
+        "id": "WYaOFM3grWF_",
+        "outputId": "e30b7438-e9d1-4ac1-a87d-ad26e2c504a0"
+      },
+      "execution_count": 16,
+      "outputs": [
+        {
+          "output_type": "display_data",
+          "data": {
+            "text/plain": [
+              "<Figure size 800x500 with 1 Axes>"
+            ],
+            "image/png": "iVBORw0KGgoAAAANSUhEUgAAArMAAAHWCAYAAABkNgFvAAAAOnRFWHRTb2Z0d2FyZQBNYXRwbG90bGliIHZlcnNpb24zLjEwLjAsIGh0dHBzOi8vbWF0cGxvdGxpYi5vcmcvlHJYcgAAAAlwSFlzAAAPYQAAD2EBqD+naQAARflJREFUeJzt3X18j/X////7a5ttZmdOZjPGnLNy1pzEkrBM5CSiJszJ28lbcjJKJFPKqJwkMionefPJm5z0jQiZ5LSchZyzSM1pOZlstj1/f/Tb6+3VRps2c+h2vVxelxzP43kcx+M4Xi+He8freRwvmzHGCAAAALAgp/wuAAAAALhThFkAAABYFmEWAAAAlkWYBQAAgGURZgEAAGBZhFkAAABYFmEWAAAAlkWYBQAAgGURZgEAAGBZhFkAd8Rms2n06NE5Xi4hIUE2m01z5szJ9Zr+jnnz5qlKlSoqUKCAfH1987scWNy9+jkH7keEWcDC5syZI5vNJpvNpm+++SbTfGOMgoKCZLPZ9OSTT+ZDhXcuPj7evm82m00FChRQuXLl1LVrVx0/fjxXt3Xw4EF169ZN5cuX1wcffKCZM2fm6vr/qXbv3q3OnTsrKChIbm5uKlKkiMLDwzV79mylpaXld3kA7hMu+V0AgL/P3d1dCxYs0COPPOLQvmHDBv30009yc3PLp8r+vgEDBqhOnTq6ceOGdu7cqZkzZ2rFihXau3evAgMDc2Ub8fHxSk9P17vvvqsKFSrkyjr/6T788EP17dtX/v7+6tKliypWrKgrV65o3bp16tmzp3755ReNGDEiv8vMM2XKlNHvv/+uAgUK5HcpwH2PMAvcB1q0aKFFixZpypQpcnH531/rBQsWKDQ0VOfPn8/H6v6ehg0b6umnn5Ykde/eXZUqVdKAAQM0d+5cDR8+/G+tOykpSYUKFdLZs2clKVeHF1y7dk0eHh65tj4r2bp1q/r27av69etr5cqV8vLyss8bNGiQvvvuO+3bty8fK8w7qampSk9Pl6urq9zd3fO7HOAfgWEGwH0gMjJSFy5c0Jo1a+xtKSkpWrx4sTp16pTlMklJSRoyZIj9K+DKlSvrnXfekTHGoV9ycrIGDx4sPz8/eXl5qXXr1vrpp5+yXOfp06fVo0cP+fv7y83NTQ888IBmzZqVezsqqUmTJpKkEydO2Nu++OILNWzYUIUKFZKXl5datmyp/fv3OyzXrVs3eXp66tixY2rRooW8vLz03HPPKTg4WDExMZIkPz+/TGOB33//fT3wwANyc3NTYGCgnn/+ef32228O637sscf04IMPaseOHXr00Ufl4eGhESNG2MdNvvPOO5o2bZrKlSsnDw8PNWvWTKdOnZIxRmPGjFGpUqVUsGBBtWnTRhcvXnRY9/Lly9WyZUsFBgbKzc1N5cuX15gxYzJ9TZ9Rww8//KDGjRvLw8NDJUuW1FtvvZXpGF6/fl2jR49WpUqV5O7urhIlSqhdu3Y6duyYvU96eromT56sBx54QO7u7vL391efPn3066+//uV79Nprr8lms2n+/PkOQTZD7dq11a1bN/t0dj+LNptN/fv316JFixQSEqKCBQuqfv362rt3ryRpxowZqlChgtzd3fXYY48pISHhlu9TgwYNVLBgQZUtW1ZxcXEO/VJSUjRq1CiFhobKx8dHhQoVUsOGDbV+/XqHfje/v5MnT1b58uXl5uamH374Icsxs4mJierevbtKlSolNzc3lShRQm3atMlUZ04+c9l5v4H7ngFgWbNnzzaSzLfffmsaNGhgunTpYp+3bNky4+TkZE6fPm3KlCljWrZsaZ+Xnp5umjRpYmw2m/nXv/5lpk6dalq1amUkmUGDBjlso3PnzkaS6dSpk5k6dapp166dqV69upFkYmJi7P0SExNNqVKlTFBQkHn99dfN9OnTTevWrY0kM2nSJHu/EydOGElm9uzZt9239evXG0lm0aJFDu3Lly83kszLL79sjDHm448/NjabzTRv3ty89957Zvz48SY4ONj4+vqaEydO2JeLiooybm5upnz58iYqKsrExcWZjz/+2CxdutQ89dRTRpKZPn26mTdvntmzZ48xxpiYmBgjyYSHh5v33nvP9O/f3zg7O5s6deqYlJQU+7obNWpkAgICjJ+fn3nhhRfMjBkzzLJly+z7WrNmTRMSEmImTpxoRo4caVxdXc3DDz9sRowYYRo0aGCmTJliBgwYYGw2m+nevbvD/rZt29Z07NjRvP3222b69OmmQ4cORpIZOnSoQ79GjRqZwMBAExQUZAYOHGjef/9906RJEyPJrFy50t4vNTXVNG3a1Egyzz77rJk6daqJjY01TZo0McuWLbP3+9e//mVcXFxMr169TFxcnBk2bJgpVKhQpn3/s6SkJFOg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Pj72V1BQUO7uCAAAAPKNS35t+Pz580pLS5O/v79Du7+/vw4ePJjlMp06ddL58+f1yCOPyBij1NRU9e3b97bDDIYPH67o6Gj79OXLlwm0AAAA94l8vwEsJ+Lj4zV27Fi9//772rlzp5YsWaIVK1ZozJgxt1zGzc1N3t7eDi8AAADcH/LtymyxYsXk7OysM2fOOLSfOXNGAQEBWS7z6quvqkuXLvrXv/4lSapWrZqSkpLUu3dvvfLKK3JyslQ2BwAAwN+Ub+nP1dVVoaGhWrdunb0tPT1d69atU/369bNc5tq1a5kCq7OzsyTJGJN3xQIAAOCelG9XZiUpOjpaUVFRql27turWravJkycrKSlJ3bt3lyR17dpVJUuWVGxsrCSpVatWmjhxomrVqqV69erp6NGjevXVV9WqVSt7qAUAAMA/R76G2WeeeUbnzp3TqFGjlJiYqJo1a2rVqlX2m8JOnjzpcCV25MiRstlsGjlypE6fPi0/Pz+1atVKb775Zn7tAgAAAPKRzfzDvp+/fPmyfHx8dOnSpXy5GSz0xY/v+jYB3B073u6a3yXkC85rwP0rv85rOclr3DEFAAAAyyLMAgAAwLIIswAAALAswiwAAAAsizALAAAAyyLMAgAAwLIIswAAALAswiwAAAAsizALAAAAyyLMAgAAwLIIswAAALAswiwAAAAsizALAAAAyyLMAgAAwLIIswAAALAswiwAAAAsizALAAAAyyLMAgAAwLIIswAAALAswiwAAAAsizALAAAAyyLMAgAAwLIIswAAALAswiwAAAAsizALAAAAyyLMAgAAwLIIswAAALAswiwAAAAsizALAAAAyyLMAgAAwLIIswAAALAswiwAAAAsizALAAAAyyLMAgAAwLIIswAAALAswiwAAAAsizALAAAAyyLMAgAAwLIIswAAALAswiwAAAAsizALAAAAyyLMAgAAwLIIswAAALAswiwAAAAsizALAAAAyyLMAgAAwLIIswAAALAswiwAAAAsizALAAAAyyLMAgAAwLIIswAAALAswiwAAAAsizALAAAAyyLMAgAAwLIIswAAALAswiwAAAAsizALAAAAyyLMAgAAwLIIswAAALAswiwAAAAsizALAAAAyyLMAgAAwLIIswAAALAswiwAAAAsizALAAAAyyLMAgAAwLIIswAAALAswiwAAAAsizAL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M9l55gEAAABwD8r3H00AAAAA7hRhFgAAAJZFmAUAAIBlEWZxT7HZbLf8aWLkndGjR6tmzZr5XQaAPMK5Ffczwizuqm7duqlt27a3nP/LL7/oiSeeuHsF5ZDNZrO/vL29VadOHS1fvjy/y/rbhg4dmun5zQByT7du3eznjgIFCqhs2bJ66aWXdP369fwuLU/dvN83v44ePZqvNd3u3yFYD2EW95SAgIB8f+SLMUapqam3nD979mz98ssv+u677xQWFqann35ae/fuzdOaUlJS8nT9np6eKlq0aJ5uA/ina968uX755RcdP35ckyZN0owZMxQTE5PfZeW5jP2++VW2bNk7WldenwthTYRZ3FNu/iosISFBNptNS5YsUePGjeXh4aEaNWpoy5YtDst88803atiwoQoWLKigoCANGDBASUlJ9vnz5s1T7dq15eXlpYCAAHXq1Elnz561z4+Pj5fNZtMXX3yh0NBQubm56Ztvvrlljb6+vgoICFClSpU0ZswYpaamav369fb5p06dUseOHeXr66siRYqoTZs2SkhIsM9PTU3VgAED5Ovrq6JFi2rYsGGKiopyuFLw2GOPqX///ho0aJCKFSumiIgISdK+ffv0xBNPyNPTU/7+/urSpYvOnz9vX27x4sWqVq2aChYsqKJFiyo8PNx+LOLj41W3bl0VKlRIvr6+CgsL048//igp8zCD9PR0vf766ypVqpTc3Nzsz3/OkN33BsD/uLm5KSAgQEFBQWrbtq3Cw8O1Zs0a+/wLFy4oMjJSJUuWlIeHh6pVq6b/+7//c1jHY489pgEDBuill15SkSJFFBAQoNGjRzv0OXLkiB599FG5u7srJCTEYRsZ9u7dqyZNmtjPFb1799bVq1ft8zOuXo4dO1b+/v7y9fXV66+/rtTUVL344osqUqSISpUqpdmzZ2d7v29+OTs7S5I2bNigunXrys3NTSVKlNDLL7/scDEht8+Fo0eP1ty5c7V8+XL7VeL4+Pi/3Afc2wizuOe98sorGjp0qHbv3q1KlSopMjLSfrI7duyYmjdvrvbt2+v777/XwoUL9c0336h///725W/cuKExY8Zoz549WrZsmRISEtStW7dM23n55Zc1btw4HThwQNWrV//LulJTU/XRRx9J+uOnmTO2FRERIS8vL23cuFGbNm2Sp6enmjdvbr+iMH78eM2fP1+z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\n"
+          },
+          "metadata": {}
+        }
+      ]
+    }
+  ]
+}
